@@ -19,7 +19,7 @@ jobs:
             cmd: npx electron-builder --win --x64 --publish never
             files: dist/FastGPA-Windows-Setup.exe
           - os: macos-latest
-            cmd: npx electron-builder --mac --arm64 --x64 --publish never
+            cmd: npx electron-builder --mac --universal --arm64 --x64 --publish never
             files: dist/FastGPA-Mac-*.dmg
 
     runs-on: ${{ matrix.os }}
@@ -40,7 +40,7 @@ jobs:
       - name: Upload installer to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.1.0' }}
           name: FastGPA Desktop
           make_latest: true
           files: ${{ matrix.files }}

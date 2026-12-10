@@ -1,7 +1,7 @@
 {
   "name": "fastgpa-desktop",
-  "version": "1.0.0",
-  "description": "FastGPA — Study & Course Assistant for Windows and macOS",
+  "version": "1.1.0",
+  "description": "FastGPA — Universal Study Notebook for Windows and macOS",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -42,7 +42,7 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["arm64", "x64"]
+          "arch": ["universal", "arm64", "x64"]
         }
       ],
       "artifactName": "FastGPA-Mac-${arch}.dmg"

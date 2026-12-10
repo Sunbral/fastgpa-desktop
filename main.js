@@ -56,20 +56,42 @@ function writeState(patch) {
   return next;
 }
 
+function registerHotkeys(enabled) {
+  globalShortcut.unregisterAll();
+  if (!enabled) return;
+
+  // Universal shortcuts: Alt+Shift on Windows/Linux, Option+Shift on macOS
+  globalShortcut.register("Alt+Shift+H", toggleWindowVisibility);
+  globalShortcut.register("Alt+Shift+S", () => {
+    if (!mainWin) return;
+    mainWin.show();
+    mainWin.focus();
+    mainWin.webContents.send("trigger-snap");
+  });
+  globalShortcut.register("Alt+Shift+P", () => {
+    if (!mainWin) return;
+    mainWin.show();
+    mainWin.focus();
+    mainWin.webContents.send("toggle-curtain");
+  });
+}
+
 function createWindow() {
-  const { width: sw } = screen.getPrimaryDisplay().workAreaSize;
+  const saved = readState();
+  const initialPinned = Boolean(saved.pinned);
+  const initialBg = saved.theme === "light" ? "#faf8f2" : "#0e0d0b";
+
   mainWin = new BrowserWindow({
-    width: 420,
-    height: 670,
-    minWidth: 360,
-    minHeight: 520,
-    x: Math.max(20, sw - 450),
-    y: 40,
-    title: "FastGPA",
+    width: 500,
+    height: 760,
+    minWidth: 380,
+    minHeight: 540,
+    center: true,
+    title: "FastGPA — Universal Study Notebook",
     icon: path.join(__dirname, "build", "icon.png"),
-    alwaysOnTop: true,
+    alwaysOnTop: initialPinned,
     autoHideMenuBar: true,
-    backgroundColor: "#f7f8fa",
+    backgroundColor: initialBg,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -107,24 +129,32 @@ function toggleWindowVisibility() {
   }
 }
 
-async function capturePrimaryScreenJpeg() {
+async function captureActiveScreenJpeg() {
   const wasVisible = mainWin && mainWin.isVisible();
+  const targetDisplay = mainWin
+    ? screen.getDisplayMatching(mainWin.getBounds())
+    : screen.getPrimaryDisplay();
+
   if (wasVisible) mainWin.hide();
-  // Brief pause so the FastGPA window is out of the screenshot
+  // Brief pause so the FastGPA window stays out of the captured study screen
   await new Promise((r) => setTimeout(r, 180));
   try {
-    const primary = screen.getPrimaryDisplay();
-    const scale = Math.min(2, primary.scaleFactor || 1);
-    const thumbW = Math.min(1600, Math.round(primary.size.width * scale));
-    const thumbH = Math.min(1000, Math.round(primary.size.height * scale));
+    const scale = Math.min(2, targetDisplay.scaleFactor || 1);
+    const thumbW = Math.min(1600, Math.round(targetDisplay.size.width * scale));
+    const thumbH = Math.min(1000, Math.round(targetDisplay.size.height * scale));
     const sources = await desktopCapturer.getSources({
       types: ["screen"],
       thumbnailSize: { width: thumbW, height: thumbH },
     });
     if (!sources || !sources.length) {
-      throw new Error("Screen capture permission denied. On macOS, allow FastGPA in System Settings -> Privacy & Security -> Screen Recording.");
+      throw new Error(
+        "Screen capture permission denied. On macOS, allow FastGPA in System Settings -> Privacy & Security -> Screen Recording."
+      );
     }
-    const jpegBuf = sources[0].thumbnail.toJPEG(82);
+    const matched =
+      sources.find((s) => String(s.display_id) === String(targetDisplay.id)) ||
+      sources[0];
+    const jpegBuf = matched.thumbnail.toJPEG(82);
     return jpegBuf.toString("base64");
   } finally {
     if (wasVisible && mainWin) {
@@ -135,16 +165,9 @@ async function capturePrimaryScreenJpeg() {
 }
 
 app.whenReady().then(() => {
+  const saved = readState();
   createWindow();
-
-  // Global hotkeys (Alt+Shift on Windows, Option+Shift on macOS)
-  globalShortcut.register("Alt+Shift+H", toggleWindowVisibility);
-  globalShortcut.register("Alt+Shift+S", () => {
-    if (!mainWin) return;
-    mainWin.show();
-    mainWin.focus();
-    mainWin.webContents.send("trigger-snap");
-  });
+  registerHotkeys(saved.hotkeysEnabled !== false);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -163,15 +186,23 @@ app.on("window-all-closed", () => {
 // ── Secure IPC Handlers ──────────────────────────────────────────────────────
 ipcMain.handle("state:get", () => readState());
 ipcMain.handle("state:set", (_e, patch) => writeState(patch || {}));
+ipcMain.handle("window:get-pin", () => (mainWin ? mainWin.isAlwaysOnTop() : false));
 ipcMain.handle("window:toggle-pin", () => {
-  if (!mainWin) return true;
+  if (!mainWin) return false;
   const next = !mainWin.isAlwaysOnTop();
   mainWin.setAlwaysOnTop(next);
+  writeState({ pinned: next });
   return next;
 });
 ipcMain.handle("window:hide", () => {
   if (mainWin) mainWin.hide();
   return true;
+});
+ipcMain.handle("hotkeys:set", (_e, enabled) => {
+  const next = Boolean(enabled);
+  registerHotkeys(next);
+  writeState({ hotkeysEnabled: next });
+  return next;
 });
 ipcMain.handle("clipboard:write", (_e, text) => {
   clipboard.writeText(String(text || ""));
@@ -181,7 +212,7 @@ ipcMain.handle("clipboard:clear", () => {
   clipboard.clear();
   return true;
 });
-ipcMain.handle("screen:snap", () => capturePrimaryScreenJpeg());
+ipcMain.handle("screen:snap", () => captureActiveScreenJpeg());
 ipcMain.handle("external:open", (_e, url) => {
   try {
     const parsed = new URL(String(url || ""));
