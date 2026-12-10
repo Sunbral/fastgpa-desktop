@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src https://fastgpa-backend.onrender.com; img-src 'self' data:;" />
+<title>FastGPA</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #f4f6fa;
+    --seg-bg: #f2f4f8;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --border: #e1e6ef;
+    --border-strong: #cdd5e3;
+    --brand: #1d4ed8;
+    --brand-hover: #1e40af;
+    --promo-bg: #eff6ff;
+    --promo-border: #bfdbfe;
+    --promo-text: #1e40af;
+  }
+  body.dark {
+    --bg: #0f141e;
+    --surface: #171e2b;
+    --surface-2: #1e2738;
+    --seg-bg: #121824;
+    --text: #f1f5f9;
+    --muted: #cbd5e1;
+    --subtle: #94a3b8;
+    --border: #263248;
+    --border-strong: #334155;
+    --brand: #2563eb;
+    --brand-hover: #1d4ed8;
+    --promo-bg: #172554;
+    --promo-border: #1e3a8a;
+    --promo-text: #bfdbfe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
+    padding: 14px;
+    font-size: 13.5px;
+    line-height: 1.48;
+    user-select: text;
+  }
+  .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; gap: 6px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+  .mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+  }
+  .head-right { display: flex; align-items: center; gap: 6px; }
+  .pill {
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--muted);
+  }
+  .pill.pro { background: #ecfdf3; border-color: #bbf7d0; color: #15803d; }
+  body.dark .pill.pro { background: #052e16; border-color: #166534; color: #86efac; }
+  .pill.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    padding: 12px; margin-bottom: 10px;
+  }
+  .textarea {
+    width: 100%; min-height: 86px; resize: vertical;
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 9px 10px; font-size: 13.5px; font-family: inherit; outline: none;
+  }
+  .textarea:focus { border-color: var(--brand); background: var(--surface); }
+
+  .row { display: flex; gap: 7px; margin-top: 8px; }
+  .row .btn { flex: 1; }
+  .btn {
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    padding: 8px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn-brand:hover:not(:disabled) { background: var(--brand-hover); }
+
+  .lbl { font-size: 11px; font-weight: 600; color: var(--subtle); margin-bottom: 4px; }
+  .seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    background: var(--seg-bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted); padding: 5px 4px;
+    border-radius: 5px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--brand); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+  .ans-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--brand);
+    border-radius: 8px; padding: 10px; font-weight: 600; font-size: 14px;
+    margin-bottom: 8px; white-space: pre-wrap; word-break: break-word;
+  }
+  .exp-box { font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+
+  .promo-box {
+    background: var(--promo-bg); border: 1px solid var(--promo-border); border-radius: 10px;
+    padding: 10px 11px; margin-bottom: 10px; font-size: 12.5px; color: var(--promo-text);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .acct-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 11px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted);
+  }
+  .acct-form {
+    background: var(--surface); border: 1px solid var(--promo-border); border-radius: 10px;
+    padding: 11px; margin-bottom: 10px;
+  }
+  .inp {
+    width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none; margin-bottom: 7px;
+  }
+  .inp:focus { border-color: var(--brand); background: var(--surface); }
+  .msg { font-size: 12px; color: var(--subtle); margin-top: 7px; min-height: 17px; }
+  .hotkey-hint { font-size: 11px; color: var(--subtle); margin-top: 8px; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand"><div class="mark">F</div> FastGPA</div>
+    <div class="head-right">
+      <span id="statusPill" class="pill">Loading...</span>
+      <button id="btnTheme" class="btn" style="padding:4px 8px;font-size:11.5px;">Dark</button>
+    </div>
+  </div>
+
+  <div class="acct-bar">
+    <span id="acctLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Guest device</span>
+    <button id="btnToggleLogin" class="btn" style="padding:4px 10px;font-size:12px;">Sign in</button>
+  </div>
+
+  <div id="loginBox" class="acct-form hidden">
+    <div class="lbl">Sign in to sync your FastGPA account & Pass</div>
+    <input id="loginEmail" class="inp" type="email" placeholder="Email address" />
+    <input id="loginPass" class="inp" type="password" placeholder="Password" />
+    <div class="row" style="margin-top:2px;">
+      <button id="btnDoLogin" class="btn btn-brand">Sign in</button>
+      <button id="btnCancelLogin" class="btn">Cancel</button>
+    </div>
+    <div style="margin-top:7px;font-size:11.5px;color:var(--subtle);">
+      Need an account? <a id="linkRegister" href="#" style="color:var(--brand);font-weight:600;text-decoration:none;">Create one on fastgpa.com</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <textarea id="qInput" class="textarea" placeholder="Paste a homework question or press Snap Screen..."></textarea>
+    <div class="row">
+      <button id="btnSnap" class="btn">Snap Screen</button>
+      <button id="btnAsk" class="btn btn-brand">Get Answer</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+      <div>
+        <div class="lbl">Writing Tone</div>
+        <div class="seg" id="styleSeg">
+          <button data-v="casual" class="active">Natural</button>
+          <button data-v="honors">Detailed</button>
+          <button data-v="short">Brief</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">Typing Slips</div>
+        <div class="seg" id="typoSeg">
+          <button data-v="off" class="active">None</button>
+          <button data-v="subtle">Light</button>
+          <button data-v="medium">More</button>
+        </div>
+      </div>
+    </div>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+
+  <div id="resultCard" class="card hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+      <strong style="font-size:13px;">Answer</strong>
+      <button id="btnCopy" class="btn" style="padding:3px 9px;font-size:11.5px;">Copy</button>
+    </div>
+    <div id="ansText" class="ans-box"></div>
+    <div id="expText" class="exp-box"></div>
+  </div>
+
+  <div id="adPromoBox" class="promo-box">
+    <span><strong>Free plan:</strong> 5/day · Passes from $1.99</span>
+    <button id="btnUpgrade" class="btn btn-brand" style="padding:5px 10px;font-size:12px;">Upgrade</button>
+  </div>
+
+  <div class="card" style="margin-bottom:0;">
+    <div class="lbl">Window & Privacy Controls</div>
+    <div class="row" style="margin-top:4px;">
+      <button id="btnPin" class="btn">Pinned: On</button>
+      <button id="btnHide" class="btn">Hide App</button>
+      <button id="btnClearClip" class="btn">Clear Clipboard</button>
+    </div>
+    <div id="hotkeyHint" class="hotkey-hint"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
